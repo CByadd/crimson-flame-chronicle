@@ -1,13 +1,24 @@
+import { useEffect, useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Flame, Swords } from "lucide-react";
-import { useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import heroBg from "@/assets/hero-bg.jpg";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const EMBER_COUNT = 25;
 const SMOKE_COUNT = 8;
 
 const Hero = () => {
   const sectionRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const subtitleRef = useRef<HTMLParagraphElement>(null);
+  const taglineRef = useRef<HTMLParagraphElement>(null);
+  const ctaRef = useRef<HTMLDivElement>(null);
+  const slashRef = useRef<HTMLDivElement>(null);
+  const lineRef = useRef<HTMLDivElement>(null);
+
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ["start start", "end start"],
@@ -17,6 +28,163 @@ const Hero = () => {
   const cloudsY = useTransform(scrollYProgress, [0, 1], [0, 40]);
   const contentY = useTransform(scrollYProgress, [0, 1], [0, 120]);
   const bgScale = useTransform(scrollYProgress, [0, 1], [1, 1.1]);
+
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      // Split title into individual characters
+      if (titleRef.current) {
+        const text = titleRef.current.innerText;
+        titleRef.current.innerHTML = "";
+        const chars: HTMLSpanElement[] = [];
+
+        text.split("").forEach((char) => {
+          const span = document.createElement("span");
+          span.textContent = char === " " ? "\u00A0" : char;
+          span.style.display = "inline-block";
+          span.style.opacity = "0";
+          // Color the year digits with primary
+          if (/\d/.test(char)) {
+            span.classList.add("text-primary");
+          }
+          titleRef.current!.appendChild(span);
+          chars.push(span);
+        });
+
+        // Staggered character reveal with katana-style motion
+        gsap.fromTo(
+          chars,
+          {
+            opacity: 0,
+            y: 80,
+            rotateX: -90,
+            scale: 0.6,
+            filter: "blur(12px)",
+          },
+          {
+            opacity: 1,
+            y: 0,
+            rotateX: 0,
+            scale: 1,
+            filter: "blur(0px)",
+            duration: 0.8,
+            stagger: 0.06,
+            delay: 0.8,
+            ease: "back.out(1.4)",
+            onComplete: () => {
+              // Katana slash after letters land
+              if (slashRef.current) {
+                gsap.fromTo(
+                  slashRef.current,
+                  { x: "-110%", opacity: 1 },
+                  {
+                    x: "110%",
+                    duration: 0.5,
+                    ease: "power2.inOut",
+                  }
+                );
+              }
+            },
+          }
+        );
+      }
+
+      // Split subtitle into words
+      if (subtitleRef.current) {
+        const words = subtitleRef.current.innerText.split(" ");
+        subtitleRef.current.innerHTML = "";
+
+        const wordSpans: HTMLSpanElement[] = [];
+        words.forEach((word, i) => {
+          const span = document.createElement("span");
+          span.textContent = word;
+          span.style.display = "inline-block";
+          span.style.opacity = "0";
+          span.style.marginRight = "0.35em";
+          subtitleRef.current!.appendChild(span);
+          wordSpans.push(span);
+        });
+
+        gsap.fromTo(
+          wordSpans,
+          {
+            opacity: 0,
+            y: 20,
+            filter: "blur(8px)",
+          },
+          {
+            opacity: 1,
+            y: 0,
+            filter: "blur(0px)",
+            duration: 0.6,
+            stagger: 0.08,
+            delay: 0.4,
+            ease: "power3.out",
+          }
+        );
+      }
+
+      // Tagline line-by-line reveal
+      if (taglineRef.current) {
+        const lines = taglineRef.current.querySelectorAll(".tagline-line");
+        gsap.fromTo(
+          lines,
+          {
+            opacity: 0,
+            y: 30,
+            clipPath: "inset(0 100% 0 0)",
+          },
+          {
+            opacity: 1,
+            y: 0,
+            clipPath: "inset(0 0% 0 0)",
+            duration: 1,
+            stagger: 0.25,
+            delay: 1.8,
+            ease: "power4.out",
+          }
+        );
+      }
+
+      // Katana line scale
+      if (lineRef.current) {
+        gsap.fromTo(
+          lineRef.current,
+          { scaleX: 0, opacity: 0 },
+          {
+            scaleX: 1,
+            opacity: 1,
+            duration: 0.8,
+            delay: 1.6,
+            ease: "power2.out",
+          }
+        );
+      }
+
+      // CTA buttons entrance
+      if (ctaRef.current) {
+        const buttons = ctaRef.current.children;
+        gsap.fromTo(
+          buttons,
+          {
+            opacity: 0,
+            y: 40,
+            scale: 0.9,
+          },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.7,
+            stagger: 0.15,
+            delay: 2.4,
+            ease: "back.out(1.2)",
+          }
+        );
+      }
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
     <section
@@ -82,7 +250,6 @@ const Hero = () => {
           animate={{ opacity: [0.5, 0.8, 0.5] }}
           transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
         />
-        {/* Secondary flame wave */}
         <motion.div
           className="absolute bottom-0 left-0 right-0 h-48"
           style={{
@@ -135,7 +302,7 @@ const Hero = () => {
         className="relative z-10 text-center px-4 max-w-5xl"
         style={{ y: contentY }}
       >
-        {/* Flame icon with ignite */}
+        {/* Flame icon */}
         <motion.div
           initial={{ opacity: 0, scale: 0, rotate: -180 }}
           animate={{ opacity: 1, scale: 1, rotate: 0 }}
@@ -144,71 +311,54 @@ const Hero = () => {
           <Flame className="mx-auto mb-5 text-primary animate-flicker drop-shadow-[0_0_15px_hsl(0_78%_52%/0.6)]" size={52} />
         </motion.div>
 
-        {/* Subtitle */}
-        <motion.p
-          initial={{ opacity: 0, y: 20, filter: "blur(8px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          transition={{ delay: 0.5, duration: 0.9 }}
+        {/* Subtitle with GSAP word split */}
+        <p
+          ref={subtitleRef}
           className="text-secondary text-sm md:text-base tracking-[0.35em] uppercase mb-5 font-medium"
         >
           全集中 ・ Total Concentration
-        </motion.p>
+        </p>
 
-        {/* Title with katana-slash reveal */}
-        <div className="relative overflow-hidden mb-3">
-          <motion.h1
-            initial={{ opacity: 0, y: 60 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.8, duration: 1, ease: [0.22, 1, 0.36, 1] }}
+        {/* Title with GSAP character split */}
+        <div className="relative overflow-hidden mb-3" style={{ perspective: "600px" }}>
+          <h1
+            ref={titleRef}
             className="font-display text-5xl md:text-7xl lg:text-9xl font-black text-foreground text-glow-red leading-tight"
           >
-            KISAI <span className="text-primary">2026</span>
-          </motion.h1>
+            KISAI 2026
+          </h1>
           {/* Katana slash overlay */}
-          <motion.div
+          <div
+            ref={slashRef}
             className="absolute inset-0 pointer-events-none"
-            initial={{ x: "-110%" }}
-            animate={{ x: "110%" }}
-            transition={{ delay: 1.2, duration: 0.6, ease: "easeInOut" }}
+            style={{ transform: "translateX(-110%)" }}
           >
             <div className="w-full h-full bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
-          </motion.div>
+          </div>
         </div>
 
         {/* Katana line divider */}
-        <motion.div
-          initial={{ scaleX: 0, opacity: 0 }}
-          animate={{ scaleX: 1, opacity: 1 }}
-          transition={{ delay: 1.4, duration: 0.8, ease: "easeOut" }}
+        <div
+          ref={lineRef}
           className="katana-line w-72 md:w-96 mx-auto mb-7"
+          style={{ opacity: 0, transformOrigin: "center" }}
         />
 
-        {/* Tagline */}
-        <motion.p
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.6, duration: 0.8 }}
-          className="text-lg md:text-xl lg:text-2xl text-muted-foreground mb-10 max-w-2xl mx-auto leading-relaxed"
-        >
-          The blade that cuts through darkness — A college symposium forged in fire.
-          <br />
-          <motion.span
-            className="text-accent font-semibold inline-block"
-            animate={{ textShadow: ["0 0 8px hsl(35 92% 55% / 0.4)", "0 0 20px hsl(35 92% 55% / 0.7)", "0 0 8px hsl(35 92% 55% / 0.4)"] }}
-            transition={{ duration: 3, repeat: Infinity }}
-          >
+        {/* Tagline with line-by-line clip reveal */}
+        <div ref={taglineRef} className="text-lg md:text-xl lg:text-2xl text-muted-foreground mb-10 max-w-2xl mx-auto leading-relaxed">
+          <span className="tagline-line block" style={{ opacity: 0 }}>
+            The blade that cuts through darkness —
+          </span>
+          <span className="tagline-line block" style={{ opacity: 0 }}>
+            A college symposium forged in fire.
+          </span>
+          <span className="tagline-line block text-accent font-semibold mt-2" style={{ opacity: 0 }}>
             March 15–17, 2026
-          </motion.span>
-        </motion.p>
+          </span>
+        </div>
 
         {/* CTA Buttons */}
-        <motion.div
-          initial={{ opacity: 0, y: 25 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.9, duration: 0.7 }}
-          className="flex flex-col sm:flex-row gap-4 justify-center"
-        >
-          {/* Register button */}
+        <div ref={ctaRef} className="flex flex-col sm:flex-row gap-4 justify-center">
           <motion.a
             href="#register"
             className="group relative inline-flex items-center gap-2 px-9 py-3.5 rounded-md gradient-flame text-accent-foreground font-bold tracking-wider overflow-hidden animate-pulse-glow"
@@ -216,17 +366,10 @@ const Hero = () => {
             whileTap={{ scale: 0.97 }}
           >
             <span className="absolute inset-0 bg-white/0 group-hover:bg-white/10 transition-colors duration-300" />
-            <motion.span
-              className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-              style={{
-                background: "radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), hsl(35 92% 55% / 0.3), transparent 60%)",
-              }}
-            />
             <Swords size={18} className="relative z-10" />
             <span className="relative z-10">Register Now</span>
           </motion.a>
 
-          {/* Explore button */}
           <motion.a
             href="#events"
             className="group relative inline-flex items-center gap-2 px-9 py-3.5 rounded-md border border-secondary/60 text-secondary font-bold tracking-wider overflow-hidden"
@@ -236,7 +379,7 @@ const Hero = () => {
             <span className="absolute inset-0 bg-secondary/0 group-hover:bg-secondary/10 transition-colors duration-300" />
             <span className="relative z-10">Explore Events</span>
           </motion.a>
-        </motion.div>
+        </div>
       </motion.div>
 
       {/* Bottom gradient fade */}
